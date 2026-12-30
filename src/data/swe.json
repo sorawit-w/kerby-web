@@ -1,8 +1,8 @@
 {
   "source_repo": "sorawit-w/kerby",
-  "source_sha": "d12a6fc059fd5c67c2153870181dd435d42b2428",
-  "version": "2.28.0",
-  "kerby_version": "10.17.0",
+  "source_sha": "de942da5f5605f579e2da2e9845ee5a40ec1f81a",
+  "version": "2.28.1",
+  "kerby_version": "10.17.1",
   "description": "Coding guardrails: clarity over cleverness, safety over speed, never leave the repo broken — nothing unproven passes the gate.",
   "numbers": {
     "planThreshold": 4,
