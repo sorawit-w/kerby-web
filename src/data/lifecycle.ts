@@ -2,7 +2,7 @@
 // summarizes. Numbers and line formats come from swe.json; the words are a
 // plain summary of that section. Pages use STEPS.length, never a typed count.
 import swe from './swe.json';
-import { plain } from './swe-prose';
+import { STATUS_LIMIT, plain } from './swe-prose';
 
 const { planThreshold, approvalGrade, recentCommits, costlyNewFiles, costlyEditedFiles } = swe.numbers;
 
@@ -58,11 +58,12 @@ export const STEPS: Step[] = [
     body: [
       'At the start of each session, kerby picks the rulebook and reads its rules into the agent’s context.',
       'It picks from your lock file first, then from files in your repo such as package.json. When it cannot tell, it asks you. It never picks silently. It prints one line that says what it loaded.',
+      'If the project still keeps its log in one .kerby/memory.log, load offers to move it to one file per entry. If you say no, it does not ask again for that project on your machine. If you say yes, you see a report first, and no file changes until you agree.',
       'The line that install adds to your agent file does this for you. To load by hand, or to check later that the rules are still loaded:',
     ],
     commands: [{ title: 'In your agent:', ids: ['cmd-load', 'cmd-status'] }],
     lines: ['format-rulebook'],
-    source: 'kerby SKILL.md § Rulebooks, selection',
+    source: 'kerby SKILL.md § Rulebooks, selection; § load',
   },
   {
     phase: 'Set up',
@@ -70,7 +71,8 @@ export const STEPS: Step[] = [
     lanes: { agent: 'always' },
     tag: 'instructions',
     body: [
-      `Before any work, the agent reads what the project already knows: agent-context.yaml, the status and log in .kerby/, the knowledge base, CONTEXT.md, DESIGN.md, your agent file, and the last ${recentCommits} commits.`,
+      `Before any work, the agent reads what the project already knows: agent-context.yaml, the status and log in .kerby/, the knowledge base, the glossary (CONTEXT.md or GLOSSARY.md), DESIGN.md, your agent file, and the last ${recentCommits} commits.`,
+      'It does not read the whole log. The file names say what each entry is about, so the agent opens the entry this branch added, or else the newest one, and an older one only when its name concerns the task.',
       'If agent-context.yaml is missing, the agent creates it.',
       'For UI work with no DESIGN.md at the root, it looks for a design spec in other folders and under other names before it invents any token.',
     ],
@@ -98,10 +100,11 @@ export const STEPS: Step[] = [
     body: [
       'Before the first edit, the agent names the files, the change, and how it will check the result.',
       `From grade ${planThreshold}, it writes a full plan: the expected result and a table of test cases. From grade ${approvalGrade}, it stops and waits for your approval.`,
+      'For the full plan, the agent also reads the recent commits of the files it will change. If an earlier attempt did not last, the plan says how this one is different. In the test table, a failure row says what the user will see when it happens.',
     ],
     lines: ['format-plan', 'format-plan-waived'],
     caption: 'If you say “just do it”, a full plan shrinks to the second line. It never disappears.',
-    source: 'BOOTSTRAP.md § 4 Plan Gate',
+    source: 'BOOTSTRAP.md § 4 Plan Gate; workflows/feature.md § 3',
   },
   {
     phase: 'Decide',
@@ -133,7 +136,7 @@ export const STEPS: Step[] = [
     lanes: { agent: 'always', hooks: 'always' },
     tag: 'instructions',
     body: [
-      'The agent works in a loop: pick one piece, do it, check it, commit it, log it, repeat. It prefers to write the test first.',
+      'The agent works in a loop: pick one piece, do it, check it, commit it, repeat. It prefers to write the test first.',
       `When something fails, it reads the code that causes it before it changes anything, and it cites the file and line. If your request is short and unclear, it asks one question before costly actions: starting sub-agents, creating more than ${costlyNewFiles} files, editing more than ${costlyEditedFiles}, installing packages, or a git action that cannot be undone.`,
     ],
     source: 'workflows/feature.md § 5; BOOTSTRAP.md § 4',
@@ -145,9 +148,10 @@ export const STEPS: Step[] = [
     tag: 'instructions',
     body: [
       'Before each commit, the agent picks a quality gate from what is staged, runs it, and reads the whole output. Quick runs lint. Standard runs build, lint and test. Full adds end-to-end tests and a manual check.',
+      'The agent does not skip a flaky test, or retry it until it passes. It looks for the cause. If a lint rule is wrong for many files, it proposes the config change to you and does not make it alone.',
       'Nothing checks that a gate really ran. A reminder hook points out skipped tests at commit time, but it does not stop the commit.',
     ],
-    source: 'references/quality-gates.md',
+    source: 'references/quality-gates.md; references/error-handling.md',
   },
   {
     phase: 'Build',
@@ -156,20 +160,25 @@ export const STEPS: Step[] = [
     tag: 'partly',
     body: [
       `After each finished piece, the agent commits only the files it changed. The message starts with a type, ${plain('commit-types')}.`,
-      'At this moment the hooks check three things: no secret is staged, the branch is not protected, and STATUS.md states no version, SHA or PR number.',
+      'At this moment the hooks check that no secret is staged, the branch is not protected, STATUS.md states no version, SHA or PR number, and the knowledge index matches its entries.',
     ],
     source: 'BOOTSTRAP.md § 4 Commit Discipline',
   },
   {
-    phase: 'Build',
+    phase: 'Finish',
     title: 'Log',
     lanes: { agent: 'always' },
     tag: 'instructions',
     body: [
-      'After each commit, the agent adds an entry to .kerby/memory.log: the task, what it did, the files, the commit, and whether it is done or blocked.',
-      'It also records facts it noticed, such as a slow build or a skipped test. Facts only, no advice — you decide what to act on.',
+      'Each change gets one log entry, in a file of its own. The agent writes it before the final commit, so it lands together with the work, and keeps it up to date while the branch is open. After the merge the entry stays as it is; a correction is a new entry.',
+      'The entry says what the task was, what changed, what proved it, whether it is in progress, done or blocked, and why. It does not list files or commits, because git knows both.',
+      'It also records facts the agent noticed, such as a slow build or a skipped test. Facts only, no advice — you decide what to act on.',
+      'An older project that has only .kerby/memory.log keeps using that file, with the same rules, until you move it.',
     ],
-    source: 'BOOTSTRAP.md § 4 Commit Discipline',
+    lines: ['format-log-path'],
+    caption: 'The path of an entry. The time is in UTC.',
+    commands: [{ title: 'To move an old log, in your agent:', ids: ['cmd-migrate-log'] }],
+    source: 'references/communication.md § Session Logging',
   },
   {
     phase: 'Finish',
@@ -178,9 +187,10 @@ export const STEPS: Step[] = [
     tag: 'instructions',
     body: [
       'The final report always gives you steps to check the work by hand, and one line that names what the agent chose not to build.',
+      'Another line, gate-edits, names each check the agent made easier to pass, such as a skipped test, a raised timeout or a bypassed hook, with the reason. If there was none, it says none. The same line goes in the pull request.',
       'When there was a full plan, each test case from it gets a result line. The agent stops any server it started. It never merges.',
     ],
-    lines: ['format-skipped', 'format-outcome'],
+    lines: ['format-skipped', 'format-gate-edits', 'format-outcome'],
     source: 'workflows/feature.md § 7; BOOTSTRAP.md § 4',
   },
   {
@@ -189,11 +199,15 @@ export const STEPS: Step[] = [
     lanes: { agent: 'always', kerby: 'sometimes' },
     tag: 'partly',
     body: [
-      'Before the conversation gets too long, the agent updates STATUS.md and the log and commits them, so the next session can start where this one stopped.',
+      'Before the conversation gets too long, the agent updates STATUS.md and the log entry and commits them, so the next session can start where this one stopped.',
       'Long conversations get compacted, and rules read earlier can be lost. In Claude Code, if you installed kerby’s session hook, it puts the rules back after a compaction. Otherwise, reload them by hand.',
+      `Every session reads STATUS.md, so it should hold only the current position. When it is over ${STATUS_LIMIT}, the same session hook says so at the start of a session and names the command that cuts it back.`,
     ],
-    commands: [{ title: 'After a compaction, in your agent:', ids: ['cmd-status', 'cmd-reload'] }],
-    source: 'BOOTSTRAP.md § 6; kerby SKILL.md § Compaction',
+    commands: [
+      { title: 'After a compaction, in your agent:', ids: ['cmd-status', 'cmd-reload'] },
+      { title: 'When STATUS.md has grown long:', ids: ['cmd-compact-status'] },
+    ],
+    source: 'BOOTSTRAP.md § 6; kerby SKILL.md § Compaction, § compact-status',
   },
 ];
 

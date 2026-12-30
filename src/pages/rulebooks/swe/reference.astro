@@ -2,7 +2,7 @@
 import Guide from '../../../layouts/Guide.astro';
 import Command from '../../../components/guide/Command.astro';
 import swe from '../../../data/swe.json';
-import { COMMANDS, GLOSSARY, STATE_FILES } from '../../../data/swe-prose';
+import { COMMANDS, ENGINE_COMMANDS, GLOSSARY, STATE_FILES } from '../../../data/swe-prose';
 ---
 
 <Guide
@@ -52,6 +52,26 @@ import { COMMANDS, GLOSSARY, STATE_FILES } from '../../../data/swe-prose';
         </tbody>
       </table>
     </div>
+    <p>
+      An older project may still keep its log in one file, .kerby/memory.log. It keeps using that file
+      until you move it. Two commands look after the log and STATUS.md. They belong to kerby itself, not
+      to swe, so they work with any rulebook.
+    </p>
+    {ENGINE_COMMANDS.map((c) => (
+      <article class="cmd" aria-labelledby={`c-${c.name}`}>
+        <h3 id={`c-${c.name}`}>{c.name}</h3>
+        <p>{c.does}</p>
+        <Command ids={[`cmd-${c.name}`]} />
+        <dl>
+          <dt>When</dt>
+          <dd>{c.when}</dd>
+          <dt>Writes</dt>
+          <dd>{c.writes}</dd>
+          <dt>Never</dt>
+          <dd>{c.never}</dd>
+        </dl>
+      </article>
+    ))}
   </section>
 
   <section aria-labelledby="glossary">

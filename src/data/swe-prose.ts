@@ -9,6 +9,9 @@
 // on the guide undescribed.
 import swe from './swe.json';
 
+// The STATUS.md size at which session start gives its hint, such as "8,000 bytes".
+export const STATUS_LIMIT = anchor('status-size-hint').match(/[\d,]+ bytes/)![0];
+
 export type HookProse = {
   name: string;
   stops: string;
@@ -46,6 +49,15 @@ export const HOOKS: Record<string, HookProse> = {
       'It reads the commit command as text, and it checks the repo you are in. A wrapper such as env or bash -c, a git alias, or a commit in another repo named with -C or cd is not seen. The git pre-commit hook covers those. If its guard script is missing, it lets the commit through and says so.',
     off: 'No variable turns it off. Decline it at install. Its part in the git pre-commit hook goes only if you decline that whole hook.',
   },
+  'knowledge-index-check.sh': {
+    stops: 'A commit whose knowledge index does not match its entries.',
+    name: 'Stale knowledge index',
+    does:
+      'Runs when a commit changes an entry in .kerby/knowledge/ or its index, KNOWLEDGE.md. It rebuilds the index from the staged entries and stops the commit when the staged index is different. The message shows the difference and how to fix it. The hook never writes or stages a file itself.',
+    gaps:
+      'It reads what is staged before the command runs. So git add x && git commit in one command, git commit -a, a wrapper such as env, or a git alias is not fully seen. The git pre-commit hook covers those. If it cannot rebuild the index, it lets the commit through and says so.',
+    off: 'It has no variable of its own. Decline it at install, or set knowledge.enabled: false in agent-context.yaml. Its part in the git pre-commit hook goes only if you decline that whole hook, or with the same setting.',
+  },
   'warn-env-read.sh': {
     stops: 'Nothing. It reminds the agent not to print .env secrets.',
     name: 'Reading .env files',
@@ -66,7 +78,7 @@ export const HOOKS: Record<string, HookProse> = {
     name: 'Hollow tests and gate reminder',
     does:
       'At commit time, it counts focused or skipped tests (.only, .skip) and always-true assertions in the staged test lines, and reminds the agent to run lint, tests and build. It never stops the commit.',
-    gaps: 'It cannot see fakes that only show up when tests run, such as a test run that matched zero tests.',
+    gaps: 'It cannot see other fakes, such as a test run that matched zero tests, or a test that works out its expected result the same way the code does.',
     off: 'CODING_RULES_HOOK_DISABLED=hollow-test-check',
   },
   'pre-commit-check.sh': {
@@ -111,7 +123,7 @@ export const ROUTES: Record<string, { when: string; steps: string }> = {
   },
   'quick-task': {
     when: 'A small, low-risk change: docs, config, one file.',
-    steps: 'States what will change, makes the change, checks the diff stayed small, commits, and logs.',
+    steps: 'States what will change, makes the change, checks the diff stayed small, writes one log entry, and commits both together.',
   },
 };
 
@@ -123,19 +135,40 @@ export const COMMANDS: Record<string, { writes: string; never: string }> = {
     never: 'Never edits your code, commits, or merges. It also says which rules a static audit cannot check.',
   },
   prepare: {
-    writes: 'agent-context.yaml, CONTEXT.md, first knowledge entries, a STATUS stub and a log entry — each one only after you approve its diff.',
+    writes: 'agent-context.yaml, the glossary, first knowledge entries, a STATUS stub and a first log entry — each one only after you approve its diff.',
     never: 'Never runs your gates, installs tools, branches, commits, or writes secret values.',
   },
 };
 
+// kerby's own (engine) commands for the files swe keeps. swe.json does not list
+// them: a rulebook does not declare them. The page shows each with its anchored
+// line, cmd-<name>.
+export const ENGINE_COMMANDS: { name: string; does: string; when: string; writes: string; never: string }[] = [
+  {
+    name: 'migrate-log',
+    does: 'Moves an old .kerby/memory.log into one file per entry, so branches no longer conflict at the end of one file.',
+    when: 'Your project still has only .kerby/memory.log. /kerby load offers it when git has no uncommitted changes, and remembers a no for that project on your machine. Update kerby for everyone who works in the repo first: an older kerby keeps adding to the old file.',
+    writes: 'One file per entry under .kerby/memory/, after it shows you a report and you say yes. It deletes the old log only when the new files are proven to hold the same text. If agent-context.yaml names the old log, it updates that path.',
+    never: 'Never commits.',
+  },
+  {
+    name: 'compact-status',
+    does: 'Cuts a long .kerby/STATUS.md back to the current position.',
+    when: `STATUS.md has filled up with finished work. If kerby’s session hook is installed, it says so at session start when the file is over ${STATUS_LIMIT}.`,
+    writes: 'A shorter STATUS.md, after it shows you the draft and a reason for every line it removes, and you say yes. Decisions and open work can move to a better place first.',
+    never: 'Never commits. Never removes a blocker or a question for you unless you say so.',
+  },
+];
+
 export const STATE_FILES: { file: string; holds: string; shared: string }[] = [
   { file: 'agent-context.yaml', holds: 'Project facts the agent needs: stack, commands, and the plan threshold.', shared: 'Committed' },
-  { file: '.kerby/memory.log', holds: 'What happened, one entry per piece of work. Only added to, never edited.', shared: 'Committed' },
+  { file: '.kerby/memory/', holds: 'What happened, one file per change. Not edited after the merge.', shared: 'Committed' },
   { file: '.kerby/STATUS.md', holds: 'Where things stand now: phase, next steps, blockers. Never versions or SHAs.', shared: 'Committed' },
   { file: '.kerby/knowledge/', holds: 'What was decided and learned: decisions, conventions, lessons.', shared: 'Committed' },
-  { file: 'CONTEXT.md', holds: 'The project’s own glossary. The agent uses these words in code and prose.', shared: 'Committed' },
+  { file: 'CONTEXT.md', holds: 'The project’s own glossary, for code and prose. Some repos name it GLOSSARY.md.', shared: 'Committed' },
   { file: 'ROADMAP.md', holds: 'The feature list, and follow-ups that were left for later on purpose.', shared: 'Committed' },
-  { file: '.kerby/BLOCKERS.md', holds: 'Created only when the agent is stuck after its retry limit.', shared: 'Committed' },
+  { file: '.kerby/BLOCKERS.md', holds: 'Created only when the agent is really blocked, such as after its retry limit.', shared: 'Committed' },
+  { file: 'DEVELOPER_TODO.md', holds: 'Steps only you can do, such as creating an API key, with the evidence for it.', shared: 'Committed' },
   { file: '.kerby/rulebooks.lock', holds: 'Which rulebooks this machine loads.', shared: 'This machine only' },
 ];
 
@@ -165,6 +198,7 @@ export const GLOSSARY: Term[] = [
   { id: 'intent-gate', term: 'intent gate', meaning: 'Before changing behavior, the agent writes what the code does, what the test expects, and what the docs say. If they disagree, it stops and tells you.' },
   { id: 'protected-branch', term: 'protected branch', meaning: 'A branch the agent never works on directly, such as main.' },
   { id: 'quality-gate', term: 'quality gate', meaning: 'The checks that prove work is done: lint, build and tests, in three sizes — Quick, Standard and Full.' },
+  { id: 'gate-edit', term: 'gate edit', meaning: 'A change that makes a check easier to pass, such as a skipped test, a raised timeout or a bypassed hook. It can be right, but the agent must name it in the report.' },
   { id: 'compaction', term: 'compaction', meaning: 'When a long conversation is shortened to fit the model’s context window. Rules read earlier can be lost, so kerby reloads them.' },
 ];
 

@@ -49,6 +49,7 @@ const [, colorBlindMin, normalMin] = anchor('design-job-colors').match(/below Δ
 const BETWEEN = '…';
 const OUTCOMES = { from: 'match | mismatch | not exercised', to: 'match' };
 const NO_DEFERRALS = { from: ' | none', to: '' };
+const NO_GATE_EDITS = fill('format-gate-edits', [''], { from: ' | none', to: 'none' });
 
 type Scenario = {
   id: string;
@@ -78,8 +79,9 @@ const SCENARIOS: Scenario[] = [
       fill('format-plan', ['README.md', 'fix "recieve" to "receive"', 're-read the line']),
       BETWEEN,
       plain('skipped-none'),
+      NO_GATE_EDITS,
     ],
-    after: 'It still works on a branch, commits, and writes a log entry.',
+    after: 'It still works on a branch, writes a log entry, and commits.',
   }),
   task({
     id: 'task-bug',
@@ -94,6 +96,7 @@ const SCENARIOS: Scenario[] = [
       fill('format-intent', ['add tax per line and again per order', 'tax once per order', 'tax applies once, to the subtotal']),
       BETWEEN,
       plain('skipped-none'),
+      NO_GATE_EDITS,
     ],
     after: 'The test is written first and fails. Then the fix makes it pass.',
   }),
@@ -127,6 +130,7 @@ const SCENARIOS: Scenario[] = [
       `${BETWEEN} your approval, then the work ${BETWEEN}`,
       fill('format-outcome', ['download current view'], OUTCOMES),
       fill('format-skipped', ['Excel format, scheduled exports', 'a user asks for them']),
+      NO_GATE_EDITS,
     ],
     after: 'The agent shows the full plan and waits. Code starts only after your yes.',
   }),
@@ -142,6 +146,7 @@ const EXAMPLE_FORMATS = [
   'format-deferring',
   'format-outcome',
   'format-skipped',
+  'format-gate-edits',
 ];
 ---
 

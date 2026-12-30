@@ -1,8 +1,8 @@
 {
   "source_repo": "sorawit-w/kerby",
-  "source_sha": "51690e4af3a46dc55b0ef5d6d6bf8069b6207129",
-  "version": "2.19.0",
-  "kerby_version": "10.8.0",
+  "source_sha": "d12a6fc059fd5c67c2153870181dd435d42b2428",
+  "version": "2.28.0",
+  "kerby_version": "10.17.0",
   "description": "Coding guardrails: clarity over cleverness, safety over speed, never leave the repo broken — nothing unproven passes the gate.",
   "numbers": {
     "planThreshold": 4,
@@ -144,7 +144,7 @@
       "enforcer": "hooks/hollow-test-check.sh",
       "event": "PreToolUse",
       "matcher": "Bash",
-      "gap": "runtime fakes (0-match runs, gates over stubs) stay agent-judged",
+      "gap": "other fakes (0-match runs, gates over stubs, recomputed expected values, wiring-only tests) stay agent-judged",
       "severity": "warn"
     },
     {
@@ -159,6 +159,20 @@
       "matcher": "Bash",
       "git_hook": "pre-commit",
       "gap": "fails open, visibly, when the guard script is missing; the PreToolUse door reads command text and scans the cwd repo, so a wrapper (`env`, `bash -c`), a git alias, or a `-C`/`cd` target in another repo is caught only by the git door; the git door is skipped by `git commit --no-verify` and is absent until install Phase 3 is accepted in that clone",
+      "severity": "block"
+    },
+    {
+      "id": "knowledge-index-fresh",
+      "kind": "code",
+      "needs": [
+        "staged_content"
+      ],
+      "enforcement": "partial",
+      "enforcer": "hooks/knowledge-index-check.sh",
+      "event": "PreToolUse",
+      "matcher": "Bash",
+      "git_hook": "pre-commit",
+      "gap": "fails open, visibly, when the engine's index builder cannot run (no install-root pointer, a builder older than --print, or one disabled with CODING_RULES_HOOK_DISABLED=knowledge-reindex); the PreToolUse door reads the index before the command runs, so a `git add`/`-a` in the same command, a wrapper or an alias is caught only by the git door; the git door is skipped by `git commit --no-verify` and is absent until install Phase 3 is accepted in that clone",
       "severity": "block"
     }
   ],
@@ -229,6 +243,17 @@
       "checks": [
         "status-provenance"
       ]
+    },
+    {
+      "script": "knowledge-index-check.sh",
+      "enforcer": "hooks/knowledge-index-check.sh",
+      "event": "PreToolUse",
+      "matcher": "Bash",
+      "tier": "recommended",
+      "blocks": true,
+      "checks": [
+        "knowledge-index-fresh"
+      ]
     }
   ],
   "commands": [
@@ -244,7 +269,7 @@
     }
   ],
   "base": {
-    "version": "1.3.0",
+    "version": "1.3.1",
     "hooks": [
       {
         "script": "pre-commit-check.sh",
@@ -362,6 +387,16 @@
       "id": "skipped-none",
       "file": "skills/kerby/rulebooks/swe/BOOTSTRAP.md",
       "quote": "`skipped: none`"
+    },
+    {
+      "id": "format-gate-edits",
+      "file": "skills/kerby/rulebooks/swe/references/validation.md",
+      "quote": "gate-edits: <where — what was relaxed — why> | none"
+    },
+    {
+      "id": "gate-edits-report",
+      "file": "skills/kerby/rulebooks/swe/BOOTSTRAP.md",
+      "quote": "Every report of a change, and its PR body, carries `gate-edits: <where — what was relaxed — why> | none`"
     },
     {
       "id": "format-outcome",
@@ -567,6 +602,111 @@
       "id": "cmd-audit",
       "file": "skills/kerby/README.md",
       "quote": "/kerby swe audit # conformance audit → HTML report (incremental)"
+    },
+    {
+      "id": "cmd-migrate-log",
+      "file": "skills/kerby/README.md",
+      "quote": "/kerby migrate-log # move an old .kerby/memory.log into one file per entry"
+    },
+    {
+      "id": "cmd-compact-status",
+      "file": "skills/kerby/README.md",
+      "quote": "/kerby compact-status # cut a long .kerby/STATUS.md to the current position"
+    },
+    {
+      "id": "migrate-log-offer",
+      "file": "skills/kerby/README.md",
+      "quote": "`load` offers it in a project that still has only `memory.log`; a no is remembered for that project on that machine"
+    },
+    {
+      "id": "migrate-log-report",
+      "file": "skills/kerby/SKILL.md",
+      "quote": "Reports first, changes files only on a yes, never commits."
+    },
+    {
+      "id": "compact-status-asks",
+      "file": "skills/kerby/SKILL.md",
+      "quote": "Lists every removed line with a reason, writes only on a yes, never commits."
+    },
+    {
+      "id": "status-size-hint",
+      "file": "skills/kerby/README.md",
+      "quote": "with a hint when the file is over 8,000 bytes"
+    },
+    {
+      "id": "session-hook-state",
+      "file": "skills/kerby/README.md",
+      "quote": "+ the newest log entries (`.kerby/memory/`, or an older `.kerby/memory.log`) so the agent resumes with state"
+    },
+    {
+      "id": "session-hook-glossary",
+      "file": "skills/kerby/README.md",
+      "quote": "Scaffold `CONTEXT.md` (project domain glossary) if no glossary exists"
+    },
+    {
+      "id": "format-log-path",
+      "file": "skills/kerby/rulebooks/swe/references/communication.md",
+      "quote": ".kerby/memory/<YYYY-MM>/<YYYY-MM-DDTHHMMZ>-<slug>.md"
+    },
+    {
+      "id": "log-per-change",
+      "file": "skills/kerby/rulebooks/swe/BOOTSTRAP.md",
+      "quote": "**Write one log entry per change, before its final commit** — not one per commit."
+    },
+    {
+      "id": "log-frozen",
+      "file": "skills/kerby/rulebooks/swe/references/communication.md",
+      "quote": "Never edit, rename or delete it. A correction is a new entry that names the old one."
+    },
+    {
+      "id": "log-no-files",
+      "file": "skills/kerby/rulebooks/swe/references/communication.md",
+      "quote": "**No `Files:` or `Commit:` field — git knows both.**"
+    },
+    {
+      "id": "log-old-layout",
+      "file": "skills/kerby/rulebooks/swe/references/communication.md",
+      "quote": "- **Only `.kerby/memory.log` exists** (an empty `.kerby/memory/` counts as absent) → keep using it"
+    },
+    {
+      "id": "log-read",
+      "file": "skills/kerby/rulebooks/swe/BOOTSTRAP.md",
+      "quote": "The file names are the index: open the one this branch added, or else the newest, and an older one only when its name concerns your task"
+    },
+    {
+      "id": "loop",
+      "file": "skills/kerby/rulebooks/swe/BOOTSTRAP.md",
+      "quote": "implement → check → commit → repeat"
+    },
+    {
+      "id": "glossary-names",
+      "file": "skills/kerby/rulebooks/swe/BOOTSTRAP.md",
+      "quote": "`CONTEXT.md` (or `GLOSSARY.md`) — project domain glossary at project root"
+    },
+    {
+      "id": "plan-history",
+      "file": "skills/kerby/rulebooks/swe/workflows/feature.md",
+      "quote": "An earlier attempt that did not last is a finding for the plan: say how your approach deals with the reason it failed, or choose another"
+    },
+    {
+      "id": "plan-failure-row",
+      "file": "skills/kerby/rulebooks/swe/workflows/feature.md",
+      "quote": "A failure row's `expected` says what the user or caller sees when it happens"
+    },
+    {
+      "id": "flaky-test",
+      "file": "skills/kerby/rulebooks/swe/references/error-handling.md",
+      "quote": "a flaky test gets its cause found, never a skip or retry"
+    },
+    {
+      "id": "lint-config",
+      "file": "skills/kerby/rulebooks/swe/references/error-handling.md",
+      "quote": "If the rule is wrong for many files, do **not** edit the linter config yourself"
+    },
+    {
+      "id": "developer-todo",
+      "file": "skills/kerby/rulebooks/swe/BOOTSTRAP.md",
+      "quote": "Show what makes it so — the exact error, the doc line, or a check you ran, never an assumption — then create a `DEVELOPER_TODO.md` entry and continue."
     },
     {
       "id": "status-loaded",
