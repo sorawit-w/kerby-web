@@ -52,9 +52,11 @@ const gitHook = [...swe.base.checks, ...swe.checks]
       </table>
     </div>
     <p>
-      The table also offers kerby’s own session hooks, all optional. They run when a session starts, and
-      they stop nothing. They show the agent STATUS.md and the newest log entries, keep the knowledge
-      index current, and create a glossary if the repo has none.
+      The table also offers kerby’s own session hooks, all optional. They run when a session starts and
+      after a compaction, and they stop nothing. They show the agent STATUS.md and the newest log
+      entries, and keep the knowledge index current. At session start, they also create a glossary and
+      a knowledge folder if the repo has none. After a compaction they create nothing, and they put the
+      rules back, even when the session had moved into a subfolder or a worktree.
     </p>
     <p>
       A hook works only after install and only where your tool runs it. Claude Code runs them. Codex

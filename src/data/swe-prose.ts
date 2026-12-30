@@ -55,7 +55,7 @@ export const HOOKS: Record<string, HookProse> = {
     does:
       'Runs when a commit changes an entry in .kerby/knowledge/ or its index, KNOWLEDGE.md. It rebuilds the index from the staged entries and stops the commit when the staged index is different. The message shows the difference and how to fix it. The hook never writes or stages a file itself.',
     gaps:
-      'It reads what is staged before the command runs. So git add x && git commit in one command, git commit -a, a wrapper such as env, or a git alias is not fully seen. The git pre-commit hook covers those. If it cannot rebuild the index, it lets the commit through and says so.',
+      'It reads what is staged before the command runs, in the repo you are in. So git add x && git commit in one command, git commit -a, a wrapper such as env, or a git alias is not fully seen, and a commit in another repo named with -C or cd is checked against the wrong index. The git pre-commit hook covers those. If it cannot rebuild the index, it lets the commit through and says so.',
     off: 'It has no variable of its own. Decline it at install, or set knowledge.enabled: false in agent-context.yaml. Its part in the git pre-commit hook goes only if you decline that whole hook, or with the same setting.',
   },
   'warn-env-read.sh': {

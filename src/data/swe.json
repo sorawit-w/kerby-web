@@ -1,8 +1,8 @@
 {
   "source_repo": "sorawit-w/kerby",
-  "source_sha": "de942da5f5605f579e2da2e9845ee5a40ec1f81a",
-  "version": "2.28.1",
-  "kerby_version": "10.17.1",
+  "source_sha": "665bfbfc0dcba4fe7b81ef9ccf497e5bc283211b",
+  "version": "2.28.3",
+  "kerby_version": "10.17.3",
   "description": "Coding guardrails: clarity over cleverness, safety over speed, never leave the repo broken — nothing unproven passes the gate.",
   "numbers": {
     "planThreshold": 4,
@@ -269,7 +269,7 @@
     }
   ],
   "base": {
-    "version": "1.3.1",
+    "version": "1.3.2",
     "hooks": [
       {
         "script": "pre-commit-check.sh",
@@ -642,6 +642,36 @@
       "id": "session-hook-glossary",
       "file": "skills/kerby/README.md",
       "quote": "Scaffold `CONTEXT.md` (project domain glossary) if no glossary exists"
+    },
+    {
+      "id": "session-hook-knowledge",
+      "file": "skills/kerby/README.md",
+      "quote": "Scaffold `.kerby/knowledge/KNOWLEDGE.md` if missing; reindex AUTO-INDEX block"
+    },
+    {
+      "id": "session-hook-compaction",
+      "file": "skills/kerby/resources/references/hooks.md",
+      "quote": "Runs at the start of every session — and again after every compaction"
+    },
+    {
+      "id": "session-hook-creates-nothing",
+      "file": "skills/kerby/resources/references/hooks.md",
+      "quote": "After a compaction the two bootstrap hooks create nothing"
+    },
+    {
+      "id": "session-hook-subfolder",
+      "file": "skills/kerby/resources/references/hooks.md",
+      "quote": "the folder where the session started. A `cd` does not change it."
+    },
+    {
+      "id": "session-hook-worktree",
+      "file": "skills/kerby/resources/references/hooks.md",
+      "quote": "So the rules still come back in a worktree without a lock."
+    },
+    {
+      "id": "knowledge-index-other-repo",
+      "file": "skills/kerby/rulebooks/swe/hooks/knowledge-index-check.sh",
+      "quote": "The PreToolUse door reads only the repo at the tool call's .cwd, NOT a `-C`/`cd`"
     },
     {
       "id": "format-log-path",

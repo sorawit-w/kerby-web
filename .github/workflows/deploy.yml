@@ -19,7 +19,7 @@ jobs:
     # precise source; bumping this SHA is the deliberate "re-copy" moment.
     env:
       KERBY_REPO: ${{ github.workspace }}/.kerby-src
-      KERBY_REF: de942da5f5605f579e2da2e9845ee5a40ec1f81a
+      KERBY_REF: 665bfbfc0dcba4fe7b81ef9ccf497e5bc283211b
     steps:
       - name: Checkout
         uses: actions/checkout@v4
