@@ -92,6 +92,12 @@ const ANCHORS: { id: string; file: string; quote: string }[] = [
   { id: 'status-size-hint', file: 'skills/kerby/README.md', quote: 'with a hint when the file is over 8,000 bytes' },
   { id: 'session-hook-state', file: 'skills/kerby/README.md', quote: '+ the newest log entries (`.kerby/memory/`, or an older `.kerby/memory.log`) so the agent resumes with state' },
   { id: 'session-hook-glossary', file: 'skills/kerby/README.md', quote: 'Scaffold `CONTEXT.md` (project domain glossary) if no glossary exists' },
+  { id: 'session-hook-knowledge', file: 'skills/kerby/README.md', quote: 'Scaffold `.kerby/knowledge/KNOWLEDGE.md` if missing; reindex AUTO-INDEX block' },
+  { id: 'session-hook-compaction', file: 'skills/kerby/resources/references/hooks.md', quote: 'Runs at the start of every session — and again after every compaction' },
+  { id: 'session-hook-creates-nothing', file: 'skills/kerby/resources/references/hooks.md', quote: 'After a compaction the two bootstrap hooks create nothing' },
+  { id: 'session-hook-subfolder', file: 'skills/kerby/resources/references/hooks.md', quote: 'the folder where the session started. A `cd` does not change it.' },
+  { id: 'session-hook-worktree', file: 'skills/kerby/resources/references/hooks.md', quote: 'So the rules still come back in a worktree without a lock.' },
+  { id: 'knowledge-index-other-repo', file: `${SWE}/hooks/knowledge-index-check.sh`, quote: "The PreToolUse door reads only the repo at the tool call's .cwd, NOT a `-C`/`cd`" },
   // The log: one entry per change, one file per entry.
   { id: 'format-log-path', file: `${SWE}/references/communication.md`, quote: '.kerby/memory/<YYYY-MM>/<YYYY-MM-DDTHHMMZ>-<slug>.md' },
   { id: 'log-per-change', file: `${SWE}/BOOTSTRAP.md`, quote: '**Write one log entry per change, before its final commit** — not one per commit.' },
